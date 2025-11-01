@@ -1,0 +1,1116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>uk-zones-osm-navy3px-blueboxes-goldtext-ed-diagonal</title>
+
+  <!-- Leaflet core -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet.draw -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"/>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    :root{
+      --navy:#040C34;
+      --gold:#A08C59; /* brand gold (alt: #847348) */
+    }
+
+    
+    
+
+    /* Top toolbar */
+    .topbar{
+      position:absolute; z-index:600; left:12px; right:12px; top:12px;
+      display:flex; gap:8px; align-items:center; justify-content:space-between;
+      padding:10px 12px; background:#fff; border-radius:16px;
+      box-shadow:0 8px 24px rgba(0,0,0,.18);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .left, .right{display:flex; gap:10px; align-items:center;}
+    .brand{font-weight:800; color:var(--navy); letter-spacing:.3px;}
+    .hint{font-size:12px; opacity:.75;}
+    .btn{
+      border:1px solid #e5e7eb; background:#f9fafb; padding:8px 12px; border-radius:12px; cursor:pointer;
+      font-weight:600;
+    }
+    .btn:hover{ background:#fff; }
+    input[type="file"] { display:none; }
+    label.btn { cursor:pointer; }
+
+    /* Zone styles */
+    .leaflet-overlay-pane path {
+      vector-effect: non-scaling-stroke;
+    }
+
+    /* Label "blue box" with gold text */
+    .zone-label-box{
+      background: var(--navy);
+      color: var(--gold);
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.3);
+      letter-spacing: .2px;
+      font-size: 13px;
+      border: 1px solid rgba(255,255,255,.08);
+      white-space: nowrap;
+    }
+    .zone-label-box.editable{ cursor: pointer; }
+
+    /* Tooltip labels (for polygons) */
+    .leaflet-tooltip.zone-tooltip{
+      background: var(--navy);
+      color: var(--gold);
+      font-weight: 800;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.3);
+      padding: 6px 10px;
+    }
+
+    /* Keep controls consistent */
+    .leaflet-container .leaflet-control{ border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+  
+    /* Brand tiled logo overlay (diagonal, subtle) */
+    #brandTiles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.10; /* same as before */
+      z-index: 440;  /* above base tiles/labels, below markers/controls */
+      background-image: url('data:image/png;base64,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');
+      background-repeat: repeat;
+      background-size: 220px 220px; /* tile size */
+      transform: rotate(-25deg) scale(1.15);
+      transform-origin: 50% 50%;
+    }
+    
+
+/* MM Clean Master: compact controls */
+.mmctl .mm-btn{
+  font:600 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  background:#fff;border:1px solid #e5e7eb;border-radius:10px;
+  padding:8px 10px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.15);
+}
+.mmctl .mm-btn:hover{background:#f9fafb}
+#mm-downloads{margin-top:8px;font:12px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+#mm-downloads a{display:block;margin-top:6px;text-decoration:none}
+/* Ensure zoom controls are always clickable above any overlays */
+.leaflet-top.leaflet-left,.leaflet-top.leaflet-right{z-index:20000 !important;pointer-events:auto !important}
+.leaflet-control-zoom a{pointer-events:auto !important}
+
+</style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="brandTiles" aria-hidden="true"></div>
+
+  <div class="topbar">
+    <div class="left">
+      <span class="brand">Move Motorcycles &mdash; UK Zones</span>
+      <span class="hint">Draw to add zones • Select + trash to remove • Export to save</span>
+    </div>
+    <div class="right">
+      <label for="fileInput" class="btn" title="Import a GeoJSON file">Import GeoJSON</label>
+      <input id="fileInput" type="file" accept=".json,.geojson,application/geo+json,application/json"/>
+      <button id="exportBtn" class="btn" title="Download current shapes as GeoJSON">Export GeoJSON</button>
+      <button id="clearBtn" class="btn" title="Remove all drawn layers">Clear All</button>
+    </div>
+  </div>
+
+  <script>
+    // Base map
+    const map = L.map('map', { zoomControl: true }).setView([54.5, -3], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Drawn items container
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    // Style for polygons/rectangles
+    const zoneStyle = { color: '#040C34', weight: 3, fillOpacity: 0.06 };
+
+    // Draw control
+    const drawControl = new L.Control.Draw({
+      edit: { featureGroup: drawnItems, remove: true },
+      draw: {
+        polygon: { allowIntersection:false, showArea:true, shapeOptions: zoneStyle },
+        rectangle: { shapeOptions: zoneStyle },
+        polyline: false,
+        circle: false,
+        circlemarker: false,
+        marker: {
+          icon: new L.DivIcon({ className: 'zone-label-box editable', html: 'Zone 1' })
+        }
+      }
+    });
+    map.addControl(drawControl);
+
+    // Helper: add permanent tooltip from feature.properties.label
+    function attachPolygonLabel(layer, label){
+      if(!label) return;
+      layer.bindTooltip(label, { permanent:true, direction:'center', className:'zone-tooltip' }).openTooltip();
+    }
+
+    // Add created layers
+    map.on(L.Draw.Event.CREATED, function (e) {
+      const layer = e.layer;
+
+      // For markers (labels), make text editable on click
+      if (layer instanceof L.Marker){
+        const el = layer.options.icon && layer.options.icon.options && layer.options.icon.options.html ? null : null;
+        layer.on('click', () => {
+          const cur = layer.getElement() ? layer.getElement().textContent : 'Label';
+          const next = prompt('Label text:', cur || 'Label');
+          if(next !== null){
+            layer.setIcon(new L.DivIcon({ className:'zone-label-box editable', html: next }));
+          }
+        });
+      }
+
+      // For polygons/rectangles: prompt for label then attach as tooltip + property
+      if (layer instanceof L.Polygon && !(layer instanceof L.Rectangle) || layer instanceof L.Rectangle){
+        const label = prompt('Zone label (e.g., "Zone 1"):', 'Zone 1');
+        if (label){
+          attachPolygonLabel(layer, label);
+          // Store label in feature properties when exporting
+          layer.feature = layer.feature || { type:'Feature', properties:{} };
+          layer.feature.properties.label = label;
+        }
+      }
+
+      drawnItems.addLayer(layer);
+    });
+
+    // Import GeoJSON
+    const fileInput = document.getElementById('fileInput');
+    fileInput.addEventListener('change', async (ev) => {
+      const file = ev.target.files[0];
+      if(!file) return;
+      const text = await file.text();
+      try{
+        const gj = JSON.parse(text);
+        L.geoJSON(gj, {
+          style: () => zoneStyle,
+          pointToLayer: function(f, latlng){
+            const label = (f.properties && f.properties.label) ? f.properties.label : 'Label';
+            return L.marker(latlng, { icon: new L.DivIcon({ className:'zone-label-box editable', html: label }) });
+          },
+          onEachFeature: function(feature, layer){
+            const label = feature && feature.properties && feature.properties.label;
+            if (label && layer && layer.bindTooltip && (layer instanceof L.Polygon || layer instanceof L.Rectangle)){
+              attachPolygonLabel(layer, label);
+            }
+            // Click-to-edit for markers
+            if (layer instanceof L.Marker){
+              layer.on('click', () => {
+                const cur = layer.getElement() ? layer.getElement().textContent : (label || 'Label');
+                const next = prompt('Label text:', cur || 'Label');
+                if(next !== null){
+                  layer.setIcon(new L.DivIcon({ className:'zone-label-box editable', html: next }));
+                }
+              });
+            }
+            drawnItems.addLayer(layer);
+          }
+        });
+        if (drawnItems.getLayers().length){
+          map.fitBounds(drawnItems.getBounds().pad(0.2));
+        }
+      }catch(err){
+        alert('Could not parse GeoJSON: ' + err.message);
+      }
+      fileInput.value = '';
+    });
+
+    // Export GeoJSON (polygons with label property, markers as Points with label)
+    function toFeatureCollection(){
+      const fc = { type:'FeatureCollection', features: [] };
+      drawnItems.eachLayer(function(layer){
+        let gj = layer.toGeoJSON();
+        // Ensure labels are preserved
+        if (layer instanceof L.Marker){
+          const text = layer.getElement() ? layer.getElement().textContent : (gj.properties && gj.properties.label) || 'Label';
+          gj.properties = gj.properties || {};
+          gj.properties.label = text;
+        } else if (gj && gj.properties){
+          // If layer has a bound tooltip, try to read its content
+          if (layer.getTooltip && layer.getTooltip()){
+            gj.properties.label = layer.getTooltip()._content || gj.properties.label;
+          }
+        }
+        // Force styling hint
+        gj.properties = gj.properties || {};
+        gj.properties.color = '#040C34';
+        fc.features.push(gj);
+      });
+      return fc;
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const fc = toFeatureCollection();
+      const data = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fc, null, 2));
+      const a = document.createElement('a');
+      a.href = data;
+      a.download = 'zones.geojson';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // Clear
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      drawnItems.clearLayers();
+    });
+
+    // Start empty (await import or drawing)
+  
+// --- Preloaded zones/labels ---
+(function preload() {
+  var preloaded = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"label":"Zone 1","color":"#040C34"},"geometry":{"type":"Polygon","coordinates":[[[-3.9,55.0],[-1.9,55.0],[-1.9,54.2],[-3.9,54.2],[-3.9,55.0]]]}},{"type":"Feature","properties":{"label":"Zone 1","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.871063232421876,50.37787523228101]}},{"type":"Feature","properties":{"label":"Zone 2","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-1.6259765625,51.28940590271679]}},{"type":"Feature","properties":{"label":"Zone 3","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-1.417236328125,52.76621560598258]}},{"type":"Feature","properties":{"label":"Zone 4","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.317626953125001,52.06600028274638]}},{"type":"Feature","properties":{"label":"Zone 5","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-2.0928955078125004,54.39974815563759]}},{"type":"Feature","properties":{"label":"Zone 6","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.693908691406251,54.97918989342808]}},{"type":"Feature","properties":{"label":"Zone 7","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-3.2409667968750004,55.49752723542657]}},{"type":"Feature","properties":{"label":"Zone 8","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-3.2299804687500004,57.02877385149115]}},{"type":"Feature","properties":{"label":"Zone 9","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.262695312500001,58.17070248348609]}},{"type":"Feature","properties":{"label":"Zone 10","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-6.229248046875001,57.27904276497778]}},{"type":"Feature","properties":{"label":"Zone 11","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-1.9885253906250002,59.76746035005358]}},{"type":"Feature","properties":{"label":"Zone 12","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-6.871948242187501,57.97024421704643]}},{"type":"Feature","properties":{"label":"Zone 13","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-6.203155517578125,55.80359653829958]}},{"type":"Feature","properties":{"label":"Zone 14","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.645843505859376,54.12382170046237]}},{"type":"Feature","properties":{"label":"Zone 15","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-7.207031250000001,54.6992335284814]}},{"type":"Feature","properties":{"label":"Zone 16","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-8.349609375000002,52.214338608258224]}},{"type":"Feature","properties":{"label":"Zone 17","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-1.2799072265625002,50.63552636417384]}},{"type":"Feature","properties":{"label":"Zone 18","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-2.3867797851562504,49.34659884833296]}},{"type":"Feature","properties":{"label":"Zone 19","color":"#040C34"},"geometry":{"type":"Point","coordinates":[7.679443359375001,51.20688339486562]}},{"type":"Feature","properties":{"label":"Zone 20","color":"#040C34"},"geometry":{"type":"Point","coordinates":[4.224243164062501,50.61461743826628]}},{"type":"Feature","properties":{"label":"Zone 21","color":"#040C34"},"geometry":{"type":"Point","coordinates":[3.8122558593750004,48.50932644976633]}},{"type":"Feature","properties":{"label":"Zone 22","color":"#040C34"},"geometry":{"type":"Point","coordinates":[-4.218750000000001,40.27952566881291]}},{"type":"Feature","properties":{"label":"Zone 23","color":"#040C34"},"geometry":{"type":"Point","coordinates":[13.227539062500002,42.19596877629178]}}]};
+  L.geoJSON(preloaded, {
+    style: () => ({
+      color: '#040C34', weight: 3, fillOpacity: 0.06
+    }),
+    pointToLayer: function(f, latlng){
+      const label = (f.properties && f.properties.label) ? f.properties.label : 'Label';
+      return L.marker(latlng, { icon: new L.DivIcon({ className:'zone-label-box editable', html: label }) });
+    },
+    onEachFeature: function(feature, layer){
+      const label = feature && feature.properties && feature.properties.label;
+      if (label && (layer instanceof L.Polygon || layer instanceof L.Rectangle)) {
+        layer.bindTooltip(label, { permanent:true, direction:'center', className:'zone-tooltip' }).openTooltip();
+        layer.feature = layer.feature || { type:'Feature', properties:{} };
+        layer.feature.properties.label = label;
+      }
+      if (layer instanceof L.Marker){
+        layer.on('click', () => {
+          const cur = layer.getElement() ? layer.getElement().textContent : (label || 'Label');
+          const next = prompt('Label text:', cur || 'Label');
+          if(next !== null){
+            layer.setIcon(new L.DivIcon({ className:'zone-label-box editable', html: next }));
+          }
+        });
+      }
+      drawnItems.addLayer(layer);
+    }
+  });
+  if (drawnItems.getLayers().length) {
+    map.fitBounds(drawnItems.getBounds().pad(0.2));
+  }
+})(); 
+
+// --- User-supplied corridor/guide lines ---
+(function preloadUserLines(){
+  var data = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.707642,55.996845],[-3.674927,56.067436],[-3.136597,56.134837],[-2.639465,56.062836]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.216003,57.497933],[-4.32312,57.473389],[-4.244156,57.445688],[-4.143219,57.437189],[-4.142532,57.416118],[-4.12468,57.387263],[-4.01825,57.366534],[-3.836975,57.212172],[-4.10614,57.076575],[-4.290161,56.906003],[-4.22699,56.826436],[-4.096527,56.806142],[-3.972931,56.764768],[-3.805389,56.751217],[-3.913879,56.621488],[-3.817749,56.500408],[-3.88092,56.320345],[-4.008636,56.176903],[-3.953705,56.0498],[-4.205017,56.032157]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-1.425819,55.007354],[-1.447449,54.981554],[-1.483841,54.984706],[-1.518173,54.975643],[-1.528473,54.9583],[-1.553879,54.949625],[-1.604691,54.968943],[-1.695328,54.986873],[-1.719704,54.99357],[-1.776009,55.00637],[-1.815147,54.998494],[-1.891708,54.986676],[-1.921921,54.977614],[-1.95488,54.967761],[-1.977196,54.971111],[-1.997023,54.983721],[-2.040882,54.982145],[-2.060623,54.981653],[-2.082081,54.981357],[-2.143021,54.986282],[-2.187653,54.995343],[-2.247047,54.966973],[-2.264557,54.972491],[-2.28344,54.969929],[-2.303009,54.978205],[-2.354164,54.976037],[-2.416306,54.972491],[-2.445488,54.970914],[-2.459564,54.963425],[-2.499733,54.964805],[-2.539902,54.979781],[-2.579384,54.970323],[-2.682037,54.94864],[-2.747955,54.926945],[-2.80014,54.907606],[-2.830353,54.897737],[-2.857819,54.896749],[-2.870522,54.894183],[-2.884941,54.893985],[-2.896614,54.912343],[-2.920647,54.928523],[-3.096771,54.91925],[-3.276672,54.927142]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-3.205261,53.382509],[-3.143463,53.413625],[-3.050079,53.439401],[-2.988281,53.452896],[-2.877045,53.406257],[-2.795334,53.400526],[-2.669678,53.414034],[-2.494583,53.432856],[-2.422485,53.457802],[-2.36412,53.516634],[-2.345581,53.521533],[-2.212372,53.569676],[-2.075043,53.619394],[-2.009125,53.631611],[-1.950073,53.645045],[-1.890335,53.647894],[-1.831627,53.670884],[-1.760559,53.688372],[-1.743393,53.707885],[-1.745796,53.71845],[-1.72966,53.738559],[-1.706314,53.747087],[-1.687775,53.740183],[-1.62323,53.749117],[-1.593704,53.727998],[-1.529846,53.736122],[-1.452942,53.72881],[-1.200256,53.693454],[-1.0849,53.687355],[-0.98671,53.681255],[-0.892639,53.714184],[-0.848694,53.743026],[-0.774536,53.753583],[-0.688019,53.771848],[-0.593948,53.761296],[-0.551376,53.732466],[-0.334396,53.773471],[0.042572,53.728404]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.276428,51.689585],[-4.21051,51.689159],[-4.170685,51.684477],[-4.137039,51.713841],[-4.045715,51.719797],[-3.989067,51.695544],[-3.880577,51.700225],[-3.860321,51.725327],[-3.830109,51.736809],[-3.811569,51.746588],[-3.801956,51.747439],[-3.790283,51.76019],[-3.77861,51.76954],[-3.78479,51.780586],[-3.762817,51.786108],[-3.721619,51.799274],[-3.687973,51.794178],[-3.655701,51.784834],[-3.598022,51.76614],[-3.317871,51.771239],[-3.081665,51.852746],[-2.839966,51.750839],[-2.58728,51.910391],[-2.413559,51.87861],[-2.264557,51.87861],[-2.080879,51.910391],[-2.064056,52.000947],[-2.032471,52.017853],[-1.999512,52.033063],[-1.93222,52.087945],[-1.777039,52.000101],[-1.531219,51.953576],[-1.419983,51.907002],[-1.282654,51.794178],[-0.843201,51.840869],[-0.553436,51.839172],[-0.211487,51.82814],[0.227966,51.785683],[0.514984,51.768265],[0.678406,51.741487],[0.955811,51.675962]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-3.745308,53.261311],[-3.403015,52.989991],[-3.754578,52.598043],[-3.886414,52.220228],[-4.273682,51.689585]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-3.745308,53.261414],[-3.747711,53.286564],[-3.733978,53.293952],[-3.67424,53.287795],[-3.589783,53.288616],[-3.510818,53.314057],[-3.4655,53.326362],[-3.20509,53.382714]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.187508,50.318504],[-4.2033,50.331217],[-4.199867,50.3356],[-4.190941,50.340202],[-4.171886,50.342941],[-4.157124,50.348199],[-4.145966,50.355757],[-4.141588,50.363204],[-4.144506,50.363587],[-4.148455,50.362054],[-4.152575,50.361506],[-4.165192,50.359809],[-4.167595,50.365394],[-4.182529,50.367146],[-4.183731,50.371416],[-4.186821,50.387946],[-4.202271,50.398452],[-4.191284,50.423613],[-4.190598,50.453132],[-4.207764,50.470617],[-4.241409,50.495958],[-4.309387,50.508187],[-4.305267,50.640752],[-4.321747,50.812443],[-4.32312,50.845839],[-4.328613,50.877911],[-4.354706,50.987828],[-4.424744,51.018074],[-4.53186,51.029304]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-1.297073,50.766431],[-1.315956,50.770339],[-1.335526,50.758613],[-1.362991,50.739932],[-1.394577,50.732544],[-1.461868,50.716895],[-1.52092,50.70733],[-1.550446,50.684713],[-1.590271,50.662955],[-1.548386,50.662955],[-1.505814,50.666872],[-1.453629,50.64859],[-1.415176,50.633349],[-1.377411,50.616796],[-1.335526,50.595879],[-1.302567,50.571027],[-1.242142,50.578877],[-1.172791,50.601545],[-1.163864,50.635962],[-1.136398,50.660344],[-1.09726,50.663826],[-1.062241,50.686453],[-1.108932,50.721677],[-1.160431,50.736021],[-1.216049,50.73689],[-1.257248,50.762088],[-1.28746,50.768168]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-1.287289,50.768168],[-1.298103,50.766431]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.361572,54.425322],[-4.592285,54.354956],[-4.768066,54.20101],[-4.886169,54.049714],[-4.66095,54.017452],[-4.493408,54.085173],[-4.336853,54.19619],[-4.270935,54.322931],[-4.287415,54.390154]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-4.288101,54.391353],[-4.362946,54.426121]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-2.533722,49.536795],[-2.340088,49.462769],[-1.915741,49.197859],[-2.116241,49.05677],[-2.725983,49.445807],[-2.562561,49.537687]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-2.563934,49.537909],[-2.534752,49.537687]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-6.086426,55.241552],[-5.515137,54.870285],[-5.251465,54.45088],[-5.438232,54.20101],[-6.031494,53.768196],[-5.822754,53.396432],[-5.877686,52.782831],[-6.333618,52.116626],[-7.119141,52.055868],[-7.454224,52.038977],[-8.459473,51.594135],[-9.51416,51.344339],[-10.228271,51.529251],[-10.387573,51.710012],[-10.546875,51.978113],[-10.667725,52.055868],[-10.046997,52.516221],[-9.761353,52.739618],[-9.63501,53.018088],[-9.904175,53.245495],[-10.299683,53.425901],[-10.404053,53.647894],[-10.079956,53.690201],[-10.294189,54.03036],[-10.063477,54.329338],[-9.772339,54.39655],[-9.338379,54.351754],[-8.805542,54.329338],[-8.54187,54.54658],[-8.833008,54.696059],[-8.607788,54.93661],[-8.525391,55.122367],[-7.635498,55.313517],[-7.410278,55.407189],[-7.102661,55.351012],[-6.674194,55.288501],[-6.093292,55.295538],[-6.086426,55.25486]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-6.086254,55.254958],[-6.086426,55.241454]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-2.724609,58.596887],[-1.010742,59.96601],[-0.395508,60.877008],[-1.054688,60.951777],[-1.790771,60.60315],[-2.785034,59.606654],[-3.004761,59.43111],[-3.466187,59.161852],[-3.507385,58.876264],[-3.385162,58.800939],[-3.14621,58.655513],[-2.975922,58.669798],[-2.8125,58.599749],[-2.729073,58.597065]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-2.729201,58.597088],[-2.724738,58.596887]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5.9091,58.307866],[-6.300659,57.906093],[-6.778564,57.748145],[-7.064209,57.518773],[-7.108154,57.296854],[-7.218018,57.001859],[-7.393799,56.845968],[-7.591553,56.749711],[-7.783813,56.800878],[-7.701416,57.001859],[-7.558594,57.240421],[-7.531128,57.459726],[-7.811279,57.536468],[-7.640991,57.762799],[-7.283936,57.94693],[-7.261963,58.16201],[-7.020264,58.332567],[-6.525879,58.464975],[-6.185303,58.619777],[-5.888672,58.395955],[-5.904236,58.320789],[-5.908813,58.307745]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5.564575,57.276073],[-6.322632,57.729086],[-6.547852,57.621875],[-6.756592,57.607164],[-6.893921,57.433124],[-6.632996,57.286465],[-6.317139,57.115368],[-6.080933,57.036247],[-5.935364,56.983905],[-5.635986,57.216634],[-5.561829,57.269391],[-5.563889,57.274681]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5.564575,57.276085],[-5.563846,57.274577]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5.61676,56.134837],[-6.204529,55.469513],[-6.715393,55.716282],[-6.240234,56.140959],[-5.957336,56.157788],[-5.657959,56.140959],[-5.62397,56.136559]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-5.616674,56.134933],[-5.624313,56.136607]]}}]};
+  L.geoJSON(data, {
+    style: function() { return { color:'#040C34', weight:3 }; },
+    onEachFeature: function(feature, layer){
+      drawnItems.addLayer(layer);
+    }
+  });
+  if (drawnItems.getLayers().length) {
+    map.fitBounds(drawnItems.getBounds().pad(0.2));
+  }
+})(); 
+</script>
+<script id="d3-delaunay" src="https://unpkg.com/d3-delaunay@6.0.4/dist/d3-delaunay.min.js">
+// --- Build 23 Voronoi zones with dividing lines ---
+(function buildVoronoiZones() {
+  if (typeof d3 === 'undefined' || !d3.Delaunay) {
+    // Wait a tick for d3-delaunay to load
+    setTimeout(buildVoronoiZones, 300);
+    return;
+  }
+  // Source points (Zone 1..23)
+  var pts = [{"zone_index": 1, "lat": 50.37787523228101, "lon": -4.871063232421876}, {"zone_index": 2, "lat": 51.28940590271679, "lon": -1.6259765625}, {"zone_index": 3, "lat": 52.76621560598258, "lon": -1.417236328125}, {"zone_index": 4, "lat": 52.06600028274638, "lon": -4.317626953125001}, {"zone_index": 5, "lat": 54.39974815563759, "lon": -2.0928955078125004}, {"zone_index": 6, "lat": 54.97918989342808, "lon": -4.693908691406251}, {"zone_index": 7, "lat": 55.49752723542657, "lon": -3.2409667968750004}, {"zone_index": 8, "lat": 57.02877385149115, "lon": -3.2299804687500004}, {"zone_index": 9, "lat": 58.17070248348609, "lon": -4.262695312500001}, {"zone_index": 10, "lat": 57.27904276497778, "lon": -6.229248046875001}, {"zone_index": 11, "lat": 59.76746035005358, "lon": -1.9885253906250002}, {"zone_index": 12, "lat": 57.97024421704643, "lon": -6.871948242187501}, {"zone_index": 13, "lat": 55.80359653829958, "lon": -6.203155517578125}, {"zone_index": 14, "lat": 54.12382170046237, "lon": -4.645843505859376}, {"zone_index": 15, "lat": 54.6992335284814, "lon": -7.207031250000001}, {"zone_index": 16, "lat": 52.214338608258224, "lon": -8.349609375000002}, {"zone_index": 17, "lat": 50.63552636417384, "lon": -1.2799072265625002}, {"zone_index": 18, "lat": 49.34659884833296, "lon": -2.3867797851562504}, {"zone_index": 19, "lat": 51.20688339486562, "lon": 7.679443359375001}, {"zone_index": 20, "lat": 50.61461743826628, "lon": 4.224243164062501}, {"zone_index": 21, "lat": 48.50932644976633, "lon": 3.8122558593750004}, {"zone_index": 22, "lat": 40.27952566881291, "lon": -4.218750000000001}, {"zone_index": 23, "lat": 42.19596877629178, "lon": 13.227539062500002}];
+  var crs = map.options.crs; // EPSG:3857
+
+  // Project to mercator coords
+  var merc = pts.map(p => ({ x: crs.project(L.latLng(p.lat, p.lon)).x, y: crs.project(L.latLng(p.lat, p.lon)).y, i: p.zone_index }));
+
+  // Delaunay / Voronoi within a big bbox (covers Ireland + UK + near continent down to Spain)
+  var bboxSW = crs.project(L.latLng(35.0, -12.5));  // lat, lon
+  var bboxNE = crs.project(L.latLng(62.0,  14.5));
+  var extent = [bboxSW.x, bboxNE.y, bboxNE.x, bboxSW.y]; // [xmin, ymin, xmax, ymax] in mercator
+
+  var delaunay = d3.Delaunay.from(merc, d => d.x, d => d.y);
+  var vor = delaunay.voronoi(extent);
+
+  // Build polygons
+  for (var j=0; j<merc.length; j++) {
+    var poly = vor.cellPolygon(j); // [[x,y], ...]
+    if (!poly) continue;
+    // Convert back to lat/lng
+    var latlngs = poly.map(([x,y]) => crs.unproject(L.point(x, y)));
+    var label = 'Zone ' + merc[j].i;
+
+    var layer = L.polygon(latlngs, { color:'#040C34', weight:3, fillOpacity:0.06 });
+    layer.feature = layer.feature || { type:'Feature', properties:{} };
+    layer.feature.properties.label = label;
+    layer.bindTooltip(label, { permanent:true, direction:'center', className:'zone-tooltip' }).openTooltip();
+    drawnItems.addLayer(layer);
+  }
+
+  // Fit to everything once
+  if (drawnItems.getLayers().length) {
+    map.fitBounds(drawnItems.getBounds().pad(0.2));
+  }
+})();
+
+// --- Make zone labels draggable; remove Zone 1 label box; keep export working ---
+(function enableMovableLabels(){
+  function tweak(){
+    if (!window.drawnItems) { setTimeout(tweak, 150); return; }
+    drawnItems.eachLayer(function(layer){
+      // Remove polygon tooltip for Zone 1 specifically
+      if ((layer instanceof L.Polygon || layer instanceof L.Rectangle) && layer.feature && layer.feature.properties){
+        if (layer.feature.properties.label === 'Zone 1' && layer.getTooltip && layer.getTooltip()){
+          try { layer.unbindTooltip(); } catch(e){}
+        }
+      }
+      // For label markers: make them draggable and remove Zone 1
+      if (layer instanceof L.Marker){
+        // Try to read current label text from the element or fallback
+        var el = layer.getElement && layer.getElement();
+        var text = el ? el.textContent : (layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || '';
+        if ((text||'').trim() === 'Zone 1'){
+          // Remove Zone 1 label marker entirely
+          drawnItems.removeLayer(layer);
+          return;
+        }
+        // Make draggable
+        if (layer.dragging && !layer.dragging.enabled()){
+          layer.dragging.enable();
+        }
+        // Allow rename on double-click or context menu
+        var rename = function(){
+          var current = el ? el.textContent : (text || 'Zone');
+          var next = prompt('Label text:', current);
+          if (next !== null){
+            layer.setIcon(new L.DivIcon({ className:'zone-label-box editable', html: next }));
+          }
+        };
+        layer.on('dblclick', rename);
+        layer.on('contextmenu', rename);
+      }
+    });
+  }
+  // Run after map and preloads have added layers
+  setTimeout(tweak, 400);
+})();
+</script>
+
+<script>
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+
+  // Brand style
+  const BRAND = { color:'#040C34', weight:3, opacity:1, className:'mm-line' };
+  const LS_KEY = 'mm_lines_geojson_v1';
+
+  // Single canonical group for all lines
+  window.mmLines = new L.FeatureGroup();
+  map.addLayer(window.mmLines);
+
+  // ---- Remove any default blue Leaflet pin(s)
+  function killDefaultPins(){
+    try {
+      for (var id in map._layers){
+        const layer = map._layers[id];
+        if (layer && typeof layer.getLatLng === 'function' &&
+            layer.options && layer.options.icon && layer.options.icon.options &&
+            ((layer.options.icon.options.iconUrl||'') + '').toLowerCase().includes('marker-icon')){
+          map.removeLayer(layer);
+        }
+      }
+    } catch(e){}
+  }
+  map.whenReady(function(){ killDefaultPins(); setTimeout(killDefaultPins,200); });
+
+  // ---- AUTOSAVE & RESTORE (local to the browser)
+  function restore(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const gj = JSON.parse(raw);
+      L.geoJSON(gj, { style: () => BRAND }).eachLayer(l => { window.mmLines.addLayer(l); });
+    }catch(e){}
+  }
+  function persist(){
+    try{
+      const gj = window.mmLines.toGeoJSON();
+      localStorage.setItem(LS_KEY, JSON.stringify(gj));
+    }catch(e){}
+  }
+  map.whenReady(restore);
+  window.mmLines.on('layeradd', persist);
+  window.mmLines.on('layerremove', persist);
+
+  // ---- DRAW (Polyline only)
+  let drawHandler = null;
+  function enableDraw(){
+    try { if (drawHandler && drawHandler.disable) drawHandler.disable(); } catch(e){}
+    drawHandler = new L.Draw.Polyline(map, { shapeOptions: BRAND, repeatMode:false });
+    drawHandler.enable();
+  }
+  map.on(L.Draw.Event.CREATED, function(e){
+    if (e.layer){ try{ e.layer.setStyle && e.layer.setStyle(BRAND);}catch(_){}
+      window.mmLines.addLayer(e.layer);
+    }
+  });
+
+  // ---- ERASE using native Delete handler on mmLines
+  let delHandler = null;
+  function toggleErase(on){
+    if (on){
+      if (delHandler && delHandler.disable) try{ delHandler.disable(); }catch(_){}
+      delHandler = new L.EditToolbar.Delete(map, { featureGroup: window.mmLines });
+      delHandler.enable();
+      map.getContainer().style.cursor = 'not-allowed';
+    }else{
+      if (delHandler && delHandler.disable) try{ delHandler.disable(); }catch(_){}
+      map.getContainer().style.cursor = '';
+    }
+  }
+  map.on(L.Draw.Event.DELETED, persist);
+
+  // ---- IMPORT GeoJSON (lines/polygons only)
+  function importGeoJSON(file){
+    const reader = new FileReader();
+    reader.onload = function(){
+      try{
+        const gj = JSON.parse(reader.result);
+        L.geoJSON(gj, {
+          filter: f => f && f.geometry && f.geometry.type && f.geometry.type !== 'Point',
+          style: () => BRAND
+        }).eachLayer(l => window.mmLines.addLayer(l));
+      }catch(e){ alert('Import failed: ' + e.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---- EXPORT GeoJSON + KML
+  function exportAll(){
+    try{
+      const gj = window.mmLines.toGeoJSON();
+      const blobGJ = new Blob([JSON.stringify(gj,null,2)],{type:'application/geo+json'});
+      const urlGJ = URL.createObjectURL(blobGJ);
+      // simple KML builder
+      function toKML(fc){
+        function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+        const parts = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+          '<Style id="mm"><LineStyle><color>ff343004</color><width>3</width></LineStyle></Style>'];
+        (fc.features||[]).forEach(f=>{
+          if(!f.geometry) return;
+          let coords = [];
+          if (f.geometry.type==='LineString'){
+            coords = f.geometry.coordinates;
+          } else if (f.geometry.type==='MultiLineString'){
+            coords = f.geometry.coordinates.flat();
+          } else if (f.geometry.type==='Polygon'){
+            coords = (f.geometry.coordinates[0]||[]); // outer ring
+          } else { return; }
+          const s = coords.map(c=> (c[0].toFixed(6)+','+c[1].toFixed(6)+',0')).join(' ');
+          parts.push('<Placemark><styleUrl>#mm</styleUrl><LineString><tessellate>1</tessellate><coordinates>'+esc(s)+'</coordinates></LineString></Placemark>');
+        });
+        parts.push('</Document></kml>');
+        return parts.join('');
+      }
+      const kml = toKML(gj);
+      const blobKML = new Blob([kml],{type:'application/vnd.google-earth.kml+xml'});
+      const urlKML = URL.createObjectURL(blobKML);
+
+      const box = ensureDownloads();
+      const ts = new Date().toISOString().replace(/[:.]/g,'-');
+      box.innerHTML = '<strong>Saved just now:</strong>' +
+                      '<a download="move-motorcycles-lines-'+ts+'.geojson" href="'+urlGJ+'">Download GeoJSON</a>' +
+                      '<a download="move-motorcycles-lines-'+ts+'.kml" href="'+urlKML+'">Download KML</a>';
+    }catch(e){ alert('Export failed: '+e.message); }
+  }
+
+  // ---- Small control stack (left, below existing Leaflet controls)
+  function ensureDownloads(){
+    let box = document.getElementById('mm-downloads');
+    if (!box){
+      const Downloads = L.Control.extend({
+        options:{position:'topleft'},
+        onAdd:function(){ const c=L.DomUtil.create('div','leaflet-control'); const d=L.DomUtil.create('div','',c); d.id='mm-downloads'; return c; }
+      });
+      map.addControl(new Downloads());
+      box = document.getElementById('mm-downloads');
+    }
+    return box;
+  }
+
+  // Control: Draw
+  const DrawCtl = L.Control.extend({
+    options:{position:'topleft'},
+    onAdd:function(){
+      const c=L.DomUtil.create('div','leaflet-bar mmctl');
+      const b=L.DomUtil.create('button','mm-btn',c); b.type='button'; b.innerHTML='✏️ Draw Line'; b.title='Draw a navy 3px line';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b,'click',L.DomEvent.stopPropagation).on(b,'click',L.DomEvent.preventDefault).on(b,'click',enableDraw);
+      return c;
+    }
+  });
+
+  // Control: Erase
+  const EraseCtl = L.Control.extend({
+    options:{position:'topleft'},
+    onAdd:function(){
+      const c=L.DomUtil.create('div','leaflet-bar mmctl');
+      const b=L.DomUtil.create('button','mm-btn',c); b.type='button'; b.innerHTML='🧹 Erase'; b.title='Erase lines (click to toggle)';
+      b.setAttribute('aria-pressed','false');
+      L.DomEvent.disableClickPropagation(b);
+      function setOn(on){ b.setAttribute('aria-pressed', on?'true':'false'); toggleErase(on); }
+      L.DomEvent.on(b,'click',L.DomEvent.stopPropagation).on(b,'click',L.DomEvent.preventDefault)
+               .on(b,'click',()=> setOn(b.getAttribute('aria-pressed')!=='true'));
+      return c;
+    }
+  });
+
+  // Control: Import
+  const ImportCtl = L.Control.extend({
+    options:{position:'topleft'},
+    onAdd:function(){
+      const c=L.DomUtil.create('div','leaflet-bar mmctl');
+      const b=L.DomUtil.create('button','mm-btn',c); b.type='button'; b.innerHTML='⬆️ Import'; b.title='Import GeoJSON (lines/polygons)';
+      const input = document.createElement('input'); input.type='file'; input.accept='.json,.geojson'; input.style.display='none';
+      b.addEventListener('click',()=> input.click());
+      input.addEventListener('change',()=>{ if(input.files && input.files[0]) importGeoJSON(input.files[0]); });
+      c.appendChild(input);
+      L.DomEvent.disableClickPropagation(b);
+      return c;
+    }
+  });
+
+  // Control: Save/Export
+  const SaveCtl = L.Control.extend({
+    options:{position:'topleft'},
+    onAdd:function(){
+      const c=L.DomUtil.create('div','leaflet-bar mmctl');
+      const b=L.DomUtil.create('button','mm-btn',c); b.type='button'; b.innerHTML='💾 Save'; b.title='Export GeoJSON & KML';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b,'click',L.DomEvent.stopPropagation).on(b,'click',L.DomEvent.preventDefault).on(b,'click',exportAll);
+      return c;
+    }
+  });
+
+  map.addControl(new DrawCtl());
+  map.addControl(new EraseCtl());
+  map.addControl(new ImportCtl());
+  map.addControl(new SaveCtl());
+
+  // Safety: ensure core interactions are enabled (your separate Lock/Unlock, if present, can disable them)
+  function enableAll(){
+    try { map.dragging.enable(); } catch(_){}
+    try { map.scrollWheelZoom.enable(); } catch(_){}
+    try { map.doubleClickZoom.enable(); } catch(_){}
+    try { map.touchZoom.enable(); } catch(_){}
+    try { map.boxZoom.enable(); } catch(_){}
+    try { map.keyboard.enable(); } catch(_){}
+  }
+  enableAll();
+})();
+</script>
+
+<script>
+// --- Preload user's GeoJSON into the clean master (navy 3px, no Points) ---
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+  const BRAND = { color:'#040C34', weight:3, opacity:1, className:'mm-line' };
+  const preload = {
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-1.287725,51.794917],[-1.299122,51.768047],[-1.285384,51.730626],[-1.244177,51.728933],
+          [-1.263413,51.706802],[-1.312863,51.682961],[-1.334834,51.652289],[-1.304611,51.631833],
+          [-1.282636,51.597712],[-1.315607,51.56186],[-1.288129,51.522561],[-1.298103,51.488435],
+          [-1.309435,51.465548],[-1.312523,51.448431],[-1.319388,51.438172],[-1.333128,51.428748],
+          [-1.348913,51.416552],[-1.355093,51.398349],[-1.365049,51.380463],[-1.367456,51.371566],
+          [-1.360933,51.36449],[-1.34445,51.357844],[-1.336207,51.346908],[-1.348231,51.329321],
+          [-1.33312,51.310659],[-1.343073,51.27918],[-1.340325,51.252543],[-1.342391,51.244296],
+          [-1.349947,51.232471],[-1.344446,51.22072],[-1.33483,51.18371],[-1.347885,51.146833],
+          [-1.343071,51.107877],[-1.335183,51.09964],[-1.317673,51.095328],[-1.302909,51.089292],
+          [-1.295016,51.078724],[-1.292254,51.056969],[-1.304628,51.04377],[-1.325221,51.032791],
+          [-1.35338,51.006842],[-1.368484,50.981992],[-1.383246,50.965994],[-1.404193,50.952803],
+          [-1.428232,50.961906],[-1.483174,50.949787],[-1.479045,50.924681],[-1.440584,50.90303],
+          [-1.392122,50.892078]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-1.525975,53.732434],[-1.571204,53.612462],[-1.285478,53.357414],[-1.334856,53.156671],
+          [-1.235947,53.028005],[-1.247053,52.879212],[-1.291016,52.673206],[-1.192107,52.619904],
+          [-1.159152,52.402505],[-1.073989,52.258139],[-0.903668,52.202633],[-0.782809,52.094732],
+          [-0.590513,52.022107],[-0.505372,51.974752],[-0.494394,51.903612],[-0.414858,51.834233]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-0.128015,51.264009],[-0.127008,51.261901],[-0.126685,51.260463],[-0.126257,51.259389],
+          [-0.12291,51.253106],[-0.119991,51.248968],[-0.11776,51.245691],[-0.117074,51.241713],
+          [-0.118189,51.238922],[-0.117588,51.23559],[-0.115957,51.231613],[-0.115355,51.227953],
+          [-0.128403,51.20907],[-0.125653,51.18023],[-0.134583,51.157407],[-0.142823,51.13414],
+          [-0.136641,51.118624],[-0.136642,51.108278],[-0.147457,51.102445],[-0.16136,51.092955],
+          [-0.176467,51.088536],[-0.198456,51.086601],[-0.204286,51.07927],[-0.20395,51.063201],
+          [-0.195521,51.032649],[-0.194835,51.017209],[-0.198098,51.009106],[-0.197411,50.979831],
+          [-0.192608,50.942204],[-0.19673,50.926648],[-0.192609,50.910628],[-0.18368,50.902618],
+          [-0.166511,50.90002],[-0.162736,50.892654],[-0.16617,50.880088],[-0.151403,50.863183],
+          [-0.154839,50.854732],[-0.151061,50.844758],[-0.149345,50.839338],[-0.136982,50.832723],
+          [-0.134065,50.828602],[-0.136125,50.822908],[-0.136428,50.819197]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0.277921,51.529038],[0.271569,51.519211],[0.266933,51.512052],[0.267104,51.505215],
+          [0.267796,51.490364],[0.265049,51.471121],[0.236754,51.444616],[0.237516,51.424487],
+          [0.213548,51.411204],[0.181132,51.376509],[0.15518,51.35978],[0.155125,51.337477],
+          [0.164119,51.322895],[0.15725,51.310447],[0.146262,51.298854],[0.146263,51.290265],
+          [0.110203,51.284681],[0.070372,51.274801],[0.039146,51.272229],[0.018539,51.266639],
+          [0.000688,51.268791],[-0.014761,51.269652],[-0.045378,51.257599],[-0.080681,51.256758],
+          [-0.096817,51.258047],[-0.105744,51.258047],[-0.114327,51.2617],[-0.126686,51.263795],
+          [-0.13072,51.26421],[-0.13499,51.26464],[-0.139411,51.264868],[-0.1475,51.265405],
+          [-0.156555,51.268198],[-0.163336,51.268763],[-0.16943,51.268306],[-0.174537,51.267098],
+          [-0.180588,51.264977],[-0.188999,51.260733],[-0.199124,51.25761],[-0.21938,51.257398],
+          [-0.234487,51.261267],[-0.251313,51.268144],[-0.257492,51.274589],[-0.266418,51.28447],
+          [-0.278066,51.290901],[-0.294914,51.292949],[-0.304162,51.294122],[-0.311716,51.297021],
+          [-0.318261,51.300462],[-0.32236,51.305932],[-0.325126,51.310657],[-0.331631,51.314519],
+          [-0.340745,51.315808],[-0.344524,51.315379],[-0.350875,51.314305],[-0.358944,51.31291],
+          [-0.370102,51.31216],[-0.385723,51.308188],[-0.405292,51.305821],[-0.423317,51.310656],
+          [-0.441513,51.319028],[-0.453527,51.323962],[-0.471383,51.324603],[-0.480308,51.332545],
+          [-0.486833,51.338333],[-0.486143,51.348412],[-0.503997,51.367922],[-0.513953,51.381853],
+          [-0.533871,51.39364],[-0.541422,51.411419],[-0.538672,51.420406],[-0.540904,51.429932],
+          [-0.537901,51.434748],[-0.532236,51.439028],[-0.530091,51.444539],[-0.523482,51.449674],
+          [-0.518762,51.460639],[-0.505365,51.471094],[-0.499529,51.482855],[-0.491632,51.493333],
+          [-0.497471,51.501242],[-0.503308,51.509793],[-0.498843,51.519837],[-0.497813,51.527529],
+          [-0.4985,51.534792],[-0.503308,51.543122],[-0.5167,51.548033],[-0.525971,51.551877],
+          [-0.533525,51.559351],[-0.536271,51.574081],[-0.532787,51.592616],[-0.527342,51.615033],
+          [-0.521849,51.627182],[-0.512921,51.635492],[-0.499883,51.645284],[-0.497476,51.653384],
+          [-0.495761,51.660834],[-0.490953,51.670428],[-0.472096,51.673186],[-0.460739,51.674683],
+          [-0.449069,51.682768],[-0.44632,51.689796],[-0.443234,51.702568],[-0.43705,51.705225],
+          [-0.43293,51.708737],[-0.423665,51.712458],[-0.411817,51.714267],[-0.401001,51.713735],
+          [-0.390527,51.714692],[-0.380414,51.717459],[-0.368229,51.714372],[-0.354322,51.709903],
+          [-0.340244,51.709159],[-0.327368,51.711394],[-0.317917,51.711927],[-0.307795,51.711606],
+          [-0.299899,51.709691],[-0.290451,51.711288],[-0.281184,51.716395],[-0.271914,51.715755],
+          [-0.245305,51.701707],[-0.239296,51.693628],[-0.231057,51.686711],[-0.219043,51.683944],
+          [-0.198268,51.687033],[-0.181618,51.683839],[-0.164826,51.688524],[-0.149375,51.685329],
+          [-0.132893,51.689801],[-0.121219,51.688523],[-0.107141,51.692569],[-0.093727,51.689798],
+          [-0.078983,51.687883],[-0.063361,51.681815],[-0.046021,51.683414],[-0.021126,51.681497],
+          [-0.001039,51.680326],[0.006342,51.680965],[0.022996,51.677557],[0.037422,51.678941],
+          [0.052012,51.684906],[0.071927,51.688737],[0.088922,51.689266],[0.09819,51.689693],
+          [0.110893,51.682453],[0.12909,51.678195],[0.144365,51.673729],[0.173205,51.6585],
+          [0.199299,51.650405],[0.208398,51.643909],[0.216123,51.637411],[0.230713,51.627714],
+          [0.247365,51.620682],[0.265903,51.606504],[0.269852,51.60032],[0.268649,51.594242],
+          [0.27174,51.588803],[0.277748,51.583043],[0.290279,51.564693],[0.289765,51.555517],
+          [0.28221,51.547189],[0.278262,51.529034]
+        ]
+      }
+    }
+  ]};
+  map.whenReady(function(){
+    // Single canonical group created by clean master:
+    if (!window.mmLines){ window.mmLines = new L.FeatureGroup(); map.addLayer(window.mmLines); }
+    L.geoJSON(preload, { filter:f=>f && f.geometry && f.geometry.type!=='Point', style:()=>BRAND })
+      .eachLayer(l => window.mmLines.addLayer(l));
+    try {
+      const gj = window.mmLines.toGeoJSON();
+      localStorage.setItem('mm_lines_geojson_v1', JSON.stringify(gj));
+    } catch(e){}
+  });
+})();
+</script>
+
+<script>
+// --- Move Motorcycles: unify lines into the base vector layer so everything acts as one ---
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+
+  // Brand style
+  const BRAND = { color:'#040C34', weight:3, opacity:1, className:'mm-line' };
+  const LS_KEY = 'mm_lines_geojson_v1';
+
+  // Remove any prior groups we created (mmLines) to avoid split layers
+  try { if (window.mmLines) { map.removeLayer(window.mmLines); } } catch(_){}
+
+  // Single canonical "base vectors" layer (FeatureGroup) that tools will target
+  window.mmBaseVectors = window.mmBaseVectors || new L.FeatureGroup();
+  if (!map.hasLayer(window.mmBaseVectors)) map.addLayer(window.mmBaseVectors);
+
+  // 1) Restore from autosave (if present) directly into mmBaseVectors
+  function restore(){
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const gj = JSON.parse(raw);
+      L.geoJSON(gj, { style: () => BRAND, filter: f => f && f.geometry && f.geometry.type !== 'Point' })
+        .eachLayer(l => window.mmBaseVectors.addLayer(l));
+    } catch(e){}
+  }
+
+  // 2) Migrate any existing overlay lines into mmBaseVectors (in case older builds added them elsewhere)
+  function migrateExistingVectors(){
+    try {
+      // Walk all layers and move polylines/polygons into mmBaseVectors
+      function isVector(layer){ return !!(layer && typeof layer.getLatLngs === 'function'); }
+      function walk(l){
+        if (!l) return;
+        if (typeof l.eachLayer === 'function'){ l.eachLayer(walk); return; }
+        if (isVector(l)){
+          // remove from wherever it is and add to base vectors
+          try { map.removeLayer(l); } catch(_){}
+          try { window.mmBaseVectors.addLayer(l); } catch(_){}
+        }
+      }
+      map.eachLayer(walk);
+    } catch(e){}
+  }
+
+  // 3) Persist on changes
+  function persist(){
+    try {
+      const gj = window.mmBaseVectors.toGeoJSON();
+      localStorage.setItem(LS_KEY, JSON.stringify(gj));
+    } catch(e){}
+  }
+  window.mmBaseVectors.on('layeradd', persist);
+  window.mmBaseVectors.on('layerremove', persist);
+
+  // 4) Wire Draw to add directly into mmBaseVectors
+  let drawHandler = null;
+  function enableDraw(){
+    try { if (drawHandler && drawHandler.disable) drawHandler.disable(); } catch(_){}
+    drawHandler = new L.Draw.Polyline(map, { shapeOptions: BRAND, repeatMode:false });
+    drawHandler.enable();
+  }
+  map.off(L.Draw.Event.CREATED); // avoid double bind from older script
+  map.on(L.Draw.Event.CREATED, function(e){
+    if (e.layer){ try{ e.layer.setStyle && e.layer.setStyle(BRAND);}catch(_){}
+      window.mmBaseVectors.addLayer(e.layer);
+    }
+  });
+
+  // 5) Wire Erase to mmBaseVectors
+  let delHandler = null;
+  function toggleErase(on){
+    if (on){
+      if (delHandler && delHandler.disable) try{ delHandler.disable(); }catch(_){}
+      delHandler = new L.EditToolbar.Delete(map, { featureGroup: window.mmBaseVectors });
+      delHandler.enable();
+      map.getContainer().style.cursor = 'not-allowed';
+    } else {
+      if (delHandler && delHandler.disable) try{ delHandler.disable(); }catch(_){}
+      map.getContainer().style.cursor = '';
+    }
+  }
+  map.off(L.Draw.Event.DELETED);
+  map.on(L.Draw.Event.DELETED, persist);
+
+  // 6) Save/Export buttons from the clean master will read window.mmBaseVectors via toGeoJSON
+  //    So set a compatibility alias:
+  window.mmLines = window.mmBaseVectors; // for any existing Save code in the page
+
+  // 7) Run restore and migration
+  map.whenReady(function(){
+    restore();
+    migrateExistingVectors();
+    // Persist after migration
+    persist();
+  });
+})();
+</script>
+
+<script>
+// --- Move Motorcycles: load ALL lines (uploaded GeoJSON) into the single base layer ---
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+  const BRAND = { color:'#040C34', weight:3, opacity:1, className:'mm-line' };
+  const LS_KEY = 'mm_lines_geojson_v1';
+
+  // Parse embedded GeoJSON
+  const ALL_GEOJSON = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.707642, 55.996845], [-3.674927, 56.067436], [-3.136597, 56.134837], [-2.639465, 56.062836]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.216003, 57.497933], [-4.32312, 57.473389], [-4.244156, 57.445688], [-4.143219, 57.437189], [-4.142532, 57.416118], [-4.12468, 57.387263], [-4.01825, 57.366534], [-3.836975, 57.212172], [-4.10614, 57.076575], [-4.290161, 56.906003], [-4.22699, 56.826436], [-4.096527, 56.806142], [-3.972931, 56.764768], [-3.805389, 56.751217], [-3.913879, 56.621488], [-3.817749, 56.500408], [-3.88092, 56.320345], [-4.008636, 56.176903], [-3.953705, 56.0498], [-4.205017, 56.032157]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-1.425819, 55.007354], [-1.447449, 54.981554], [-1.483841, 54.984706], [-1.518173, 54.975643], [-1.528473, 54.9583], [-1.553879, 54.949625], [-1.604691, 54.968943], [-1.695328, 54.986873], [-1.719704, 54.99357], [-1.776009, 55.00637], [-1.815147, 54.998494], [-1.891708, 54.986676], [-1.921921, 54.977614], [-1.95488, 54.967761], [-1.977196, 54.971111], [-1.997023, 54.983721], [-2.040882, 54.982145], [-2.060623, 54.981653], [-2.082081, 54.981357], [-2.143021, 54.986282], [-2.187653, 54.995343], [-2.247047, 54.966973], [-2.264557, 54.972491], [-2.28344, 54.969929], [-2.303009, 54.978205], [-2.354164, 54.976037], [-2.416306, 54.972491], [-2.445488, 54.970914], [-2.459564, 54.963425], [-2.499733, 54.964805], [-2.539902, 54.979781], [-2.579384, 54.970323], [-2.682037, 54.94864], [-2.747955, 54.926945], [-2.80014, 54.907606], [-2.830353, 54.897737], [-2.857819, 54.896749], [-2.870522, 54.894183], [-2.884941, 54.893985], [-2.896614, 54.912343], [-2.920647, 54.928523], [-3.096771, 54.91925], [-3.276672, 54.927142]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-3.205261, 53.382509], [-3.143463, 53.413625], [-3.050079, 53.439401], [-2.988281, 53.452896], [-2.877045, 53.406257], [-2.795334, 53.400526], [-2.669678, 53.414034], [-2.494583, 53.432856], [-2.422485, 53.457802], [-2.36412, 53.516634], [-2.345581, 53.521533], [-2.212372, 53.569676], [-2.075043, 53.619394], [-2.009125, 53.631611], [-1.950073, 53.645045], [-1.890335, 53.647894], [-1.831627, 53.670884], [-1.760559, 53.688372], [-1.743393, 53.707885], [-1.745796, 53.71845], [-1.72966, 53.738559], [-1.706314, 53.747087], [-1.687775, 53.740183], [-1.62323, 53.749117], [-1.593704, 53.727998], [-1.529846, 53.736122], [-1.452942, 53.72881], [-1.200256, 53.693454], [-1.0849, 53.687355], [-0.98671, 53.681255], [-0.892639, 53.714184], [-0.848694, 53.743026], [-0.774536, 53.753583], [-0.688019, 53.771848], [-0.593948, 53.761296], [-0.551376, 53.732466], [-0.334396, 53.773471], [0.042572, 53.728404]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.276428, 51.689585], [-4.21051, 51.689159], [-4.170685, 51.684477], [-4.137039, 51.713841], [-4.045715, 51.719797], [-3.989067, 51.695544], [-3.880577, 51.700225], [-3.860321, 51.725327], [-3.830109, 51.736809], [-3.811569, 51.746588], [-3.801956, 51.747439], [-3.790283, 51.76019], [-3.77861, 51.76954], [-3.78479, 51.780586], [-3.762817, 51.786108], [-3.721619, 51.799274], [-3.687973, 51.794178], [-3.655701, 51.784834], [-3.598022, 51.76614], [-3.317871, 51.771239], [-3.081665, 51.852746], [-2.839966, 51.750839], [-2.58728, 51.910391], [-2.413559, 51.87861], [-2.264557, 51.87861], [-2.080879, 51.910391], [-2.064056, 52.000947], [-2.032471, 52.017853], [-1.999512, 52.033063], [-1.93222, 52.087945], [-1.777039, 52.000101], [-1.531219, 51.953576], [-1.419983, 51.907002], [-1.282654, 51.794178], [-0.843201, 51.840869], [-0.553436, 51.839172], [-0.211487, 51.82814], [0.227966, 51.785683], [0.514984, 51.768265], [0.678406, 51.741487], [0.955811, 51.675962]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-3.745308, 53.261311], [-3.403015, 52.989991], [-3.754578, 52.598043], [-3.886414, 52.220228], [-4.273682, 51.689585]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-3.745308, 53.261414], [-3.747711, 53.286564], [-3.733978, 53.293952], [-3.67424, 53.287795], [-3.589783, 53.288616], [-3.510818, 53.314057], [-3.4655, 53.326362], [-3.20509, 53.382714]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.187508, 50.318504], [-4.2033, 50.331217], [-4.199867, 50.3356], [-4.190941, 50.340202], [-4.171886, 50.342941], [-4.157124, 50.348199], [-4.145966, 50.355757], [-4.141588, 50.363204], [-4.144506, 50.363587], [-4.148455, 50.362054], [-4.152575, 50.361506], [-4.165192, 50.359809], [-4.167595, 50.365394], [-4.182529, 50.367146], [-4.183731, 50.371416], [-4.186821, 50.387946], [-4.202271, 50.398452], [-4.191284, 50.423613], [-4.190598, 50.453132], [-4.207764, 50.470617], [-4.241409, 50.495958], [-4.309387, 50.508187], [-4.305267, 50.640752], [-4.321747, 50.812443], [-4.32312, 50.845839], [-4.328613, 50.877911], [-4.354706, 50.987828], [-4.424744, 51.018074], [-4.53186, 51.029304]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-1.297073, 50.766431], [-1.315956, 50.770339], [-1.335526, 50.758613], [-1.362991, 50.739932], [-1.394577, 50.732544], [-1.461868, 50.716895], [-1.52092, 50.70733], [-1.550446, 50.684713], [-1.590271, 50.662955], [-1.548386, 50.662955], [-1.505814, 50.666872], [-1.453629, 50.64859], [-1.415176, 50.633349], [-1.377411, 50.616796], [-1.335526, 50.595879], [-1.302567, 50.571027], [-1.242142, 50.578877], [-1.172791, 50.601545], [-1.163864, 50.635962], [-1.136398, 50.660344], [-1.09726, 50.663826], [-1.062241, 50.686453], [-1.108932, 50.721677], [-1.160431, 50.736021], [-1.216049, 50.73689], [-1.257248, 50.762088], [-1.28746, 50.768168]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-1.287289, 50.768168], [-1.298103, 50.766431]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.361572, 54.425322], [-4.592285, 54.354956], [-4.768066, 54.20101], [-4.886169, 54.049714], [-4.66095, 54.017452], [-4.493408, 54.085173], [-4.336853, 54.19619], [-4.270935, 54.322931], [-4.287415, 54.390154]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-4.288101, 54.391353], [-4.362946, 54.426121]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-2.533722, 49.536795], [-2.340088, 49.462769], [-1.915741, 49.197859], [-2.116241, 49.05677], [-2.725983, 49.445807], [-2.562561, 49.537687]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-2.563934, 49.537909], [-2.534752, 49.537687]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-6.086426, 55.241552], [-5.515137, 54.870285], [-5.251465, 54.45088], [-5.438232, 54.20101], [-6.031494, 53.768196], [-5.822754, 53.396432], [-5.877686, 52.782831], [-6.333618, 52.116626], [-7.119141, 52.055868], [-7.454224, 52.038977], [-8.459473, 51.594135], [-9.51416, 51.344339], [-10.228271, 51.529251], [-10.387573, 51.710012], [-10.546875, 51.978113], [-10.667725, 52.055868], [-10.046997, 52.516221], [-9.761353, 52.739618], [-9.63501, 53.018088], [-9.904175, 53.245495], [-10.299683, 53.425901], [-10.404053, 53.647894], [-10.079956, 53.690201], [-10.294189, 54.03036], [-10.063477, 54.329338], [-9.772339, 54.39655], [-9.338379, 54.351754], [-8.805542, 54.329338], [-8.54187, 54.54658], [-8.833008, 54.696059], [-8.607788, 54.93661], [-8.525391, 55.122367], [-7.635498, 55.313517], [-7.410278, 55.407189], [-7.102661, 55.351012], [-6.674194, 55.288501], [-6.093292, 55.295538], [-6.086426, 55.25486]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-6.086254, 55.254958], [-6.086426, 55.241454]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-2.724609, 58.596887], [-1.010742, 59.96601], [-0.395508, 60.877008], [-1.054688, 60.951777], [-1.790771, 60.60315], [-2.785034, 59.606654], [-3.004761, 59.43111], [-3.466187, 59.161852], [-3.507385, 58.876264], [-3.385162, 58.800939], [-3.14621, 58.655513], [-2.975922, 58.669798], [-2.8125, 58.599749], [-2.729073, 58.597065]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-2.729201, 58.597088], [-2.724738, 58.596887]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-5.9091, 58.307866], [-6.300659, 57.906093], [-6.778564, 57.748145], [-7.064209, 57.518773], [-7.108154, 57.296854], [-7.218018, 57.001859], [-7.393799, 56.845968], [-7.591553, 56.749711], [-7.783813, 56.800878], [-7.701416, 57.001859], [-7.558594, 57.240421], [-7.531128, 57.459726], [-7.811279, 57.536468], [-7.640991, 57.762799], [-7.283936, 57.94693], [-7.261963, 58.16201], [-7.020264, 58.332567], [-6.525879, 58.464975], [-6.185303, 58.619777], [-5.888672, 58.395955], [-5.904236, 58.320789], [-5.908813, 58.307745]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-5.564575, 57.276073], [-6.322632, 57.729086], [-6.547852, 57.621875], [-6.756592, 57.607164], [-6.893921, 57.433124], [-6.632996, 57.286465], [-6.317139, 57.115368], [-6.080933, 57.036247], [-5.935364, 56.983905], [-5.635986, 57.216634], [-5.561829, 57.269391], [-5.563889, 57.274681]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-5.564575, 57.276085], [-5.563846, 57.274577]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-5.61676, 56.134837], [-6.204529, 55.469513], [-6.715393, 55.716282], [-6.240234, 56.140959], [-5.957336, 56.157788], [-5.657959, 56.140959], [-5.62397, 56.136559]]}}, {"type": "Feature", "properties": {"color": "#040C34"}, "geometry": {"type": "LineString", "coordinates": [[-5.616674, 56.134933], [-5.624313, 56.136607]]}}, {"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": [[-1.287725, 51.794917], [-1.299122, 51.768047], [-1.285384, 51.730626], [-1.244177, 51.728933], [-1.263413, 51.706802], [-1.312863, 51.682961], [-1.334834, 51.652289], [-1.304611, 51.631833], [-1.282636, 51.597712], [-1.315607, 51.56186], [-1.288129, 51.522561], [-1.298103, 51.488435], [-1.309435, 51.465548], [-1.312523, 51.448431], [-1.319388, 51.438172], [-1.333128, 51.428748], [-1.348913, 51.416552], [-1.355093, 51.398349], [-1.365049, 51.380463], [-1.367456, 51.371566], [-1.360933, 51.36449], [-1.34445, 51.357844], [-1.336207, 51.346908], [-1.348231, 51.329321], [-1.33312, 51.310659], [-1.343073, 51.27918], [-1.340325, 51.252543], [-1.342391, 51.244296], [-1.349947, 51.232471], [-1.344446, 51.22072], [-1.33483, 51.18371], [-1.347885, 51.146833], [-1.343071, 51.107877], [-1.335183, 51.09964], [-1.317673, 51.095328], [-1.302909, 51.089292], [-1.295016, 51.078724], [-1.292254, 51.056969], [-1.304628, 51.04377], [-1.325221, 51.032791], [-1.35338, 51.006842], [-1.368484, 50.981992], [-1.383246, 50.965994], [-1.404193, 50.952803], [-1.428232, 50.961906], [-1.483174, 50.949787], [-1.479045, 50.924681], [-1.440584, 50.90303], [-1.392122, 50.892078]]}}, {"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": [[-1.525975, 53.732434], [-1.571204, 53.612462], [-1.285478, 53.357414], [-1.334856, 53.156671], [-1.235947, 53.028005], [-1.247053, 52.879212], [-1.291016, 52.673206], [-1.192107, 52.619904], [-1.159152, 52.402505], [-1.073989, 52.258139], [-0.903668, 52.202633], [-0.782809, 52.094732], [-0.590513, 52.022107], [-0.505372, 51.974752], [-0.494394, 51.903612], [-0.414858, 51.834233]]}}, {"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": [[-0.128015, 51.264009], [-0.127008, 51.261901], [-0.126685, 51.260463], [-0.126257, 51.259389], [-0.12291, 51.253106], [-0.119991, 51.248968], [-0.11776, 51.245691], [-0.117074, 51.241713], [-0.118189, 51.238922], [-0.117588, 51.23559], [-0.115957, 51.231613], [-0.115355, 51.227953], [-0.128403, 51.20907], [-0.125653, 51.18023], [-0.134583, 51.157407], [-0.142823, 51.13414], [-0.136641, 51.118624], [-0.136642, 51.108278], [-0.147457, 51.102445], [-0.16136, 51.092955], [-0.176467, 51.088536], [-0.198456, 51.086601], [-0.204286, 51.07927], [-0.20395, 51.063201], [-0.195521, 51.032649], [-0.194835, 51.017209], [-0.198098, 51.009106], [-0.197411, 50.979831], [-0.192608, 50.942204], [-0.19673, 50.926648], [-0.192609, 50.910628], [-0.18368, 50.902618], [-0.166511, 50.90002], [-0.162736, 50.892654], [-0.16617, 50.880088], [-0.151403, 50.863183], [-0.154839, 50.854732], [-0.151061, 50.844758], [-0.149345, 50.839338], [-0.136982, 50.832723], [-0.134065, 50.828602], [-0.136125, 50.822908], [-0.136428, 50.819197]]}}, {"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": [[0.277921, 51.529038], [0.271569, 51.519211], [0.266933, 51.512052], [0.267104, 51.505215], [0.267796, 51.490364], [0.265049, 51.471121], [0.236754, 51.444616], [0.237516, 51.424487], [0.213548, 51.411204], [0.181132, 51.376509], [0.15518, 51.35978], [0.155125, 51.337477], [0.164119, 51.322895], [0.15725, 51.310447], [0.146262, 51.298854], [0.146263, 51.290265], [0.110203, 51.284681], [0.070372, 51.274801], [0.039146, 51.272229], [0.018539, 51.266639], [0.000688, 51.268791], [-0.014761, 51.269652], [-0.045378, 51.257599], [-0.080681, 51.256758], [-0.096817, 51.258047], [-0.105744, 51.258047], [-0.114327, 51.2617], [-0.126686, 51.263795], [-0.13072, 51.26421], [-0.13499, 51.26464], [-0.139411, 51.264868], [-0.1475, 51.265405], [-0.156555, 51.268198], [-0.163336, 51.268763], [-0.16943, 51.268306], [-0.174537, 51.267098], [-0.180588, 51.264977], [-0.188999, 51.260733], [-0.199124, 51.25761], [-0.21938, 51.257398], [-0.234487, 51.261267], [-0.251313, 51.268144], [-0.257492, 51.274589], [-0.266418, 51.28447], [-0.278066, 51.290901], [-0.294914, 51.292949], [-0.304162, 51.294122], [-0.311716, 51.297021], [-0.318261, 51.300462], [-0.32236, 51.305932], [-0.325126, 51.310657], [-0.331631, 51.314519], [-0.340745, 51.315808], [-0.344524, 51.315379], [-0.350875, 51.314305], [-0.358944, 51.31291], [-0.370102, 51.31216], [-0.385723, 51.308188], [-0.405292, 51.305821], [-0.423317, 51.310656], [-0.441513, 51.319028], [-0.453527, 51.323962], [-0.471383, 51.324603], [-0.480308, 51.332545], [-0.486833, 51.338333], [-0.486143, 51.348412], [-0.503997, 51.367922], [-0.513953, 51.381853], [-0.533871, 51.39364], [-0.541422, 51.411419], [-0.538672, 51.420406], [-0.540904, 51.429932], [-0.537901, 51.434748], [-0.532236, 51.439028], [-0.530091, 51.444539], [-0.523482, 51.449674], [-0.518762, 51.460639], [-0.505365, 51.471094], [-0.499529, 51.482855], [-0.491632, 51.493333], [-0.497471, 51.501242], [-0.503308, 51.509793], [-0.498843, 51.519837], [-0.497813, 51.527529], [-0.4985, 51.534792], [-0.503308, 51.543122], [-0.5167, 51.548033], [-0.525971, 51.551877], [-0.533525, 51.559351], [-0.536271, 51.574081], [-0.532787, 51.592616], [-0.527342, 51.615033], [-0.521849, 51.627182], [-0.512921, 51.635492], [-0.499883, 51.645284], [-0.497476, 51.653384], [-0.495761, 51.660834], [-0.490953, 51.670428], [-0.472096, 51.673186], [-0.460739, 51.674683], [-0.449069, 51.682768], [-0.44632, 51.689796], [-0.443234, 51.702568], [-0.43705, 51.705225], [-0.43293, 51.708737], [-0.423665, 51.712458], [-0.411817, 51.714267], [-0.401001, 51.713735], [-0.390527, 51.714692], [-0.380414, 51.717459], [-0.368229, 51.714372], [-0.354322, 51.709903], [-0.340244, 51.709159], [-0.327368, 51.711394], [-0.317917, 51.711927], [-0.307795, 51.711606], [-0.299899, 51.709691], [-0.290451, 51.711288], [-0.281184, 51.716395], [-0.271914, 51.715755], [-0.245305, 51.701707], [-0.239296, 51.693628], [-0.231057, 51.686711], [-0.219043, 51.683944], [-0.198268, 51.687033], [-0.181618, 51.683839], [-0.164826, 51.688524], [-0.149375, 51.685329], [-0.132893, 51.689801], [-0.121219, 51.688523], [-0.107141, 51.692569], [-0.093727, 51.689798], [-0.078983, 51.687883], [-0.063361, 51.681815], [-0.046021, 51.683414], [-0.021126, 51.681497], [-0.001039, 51.680326], [0.006342, 51.680965], [0.022996, 51.677557], [0.037422, 51.678941], [0.052012, 51.684906], [0.071927, 51.688737], [0.088922, 51.689266], [0.09819, 51.689693], [0.110893, 51.682453], [0.12909, 51.678195], [0.144365, 51.673729], [0.173205, 51.6585], [0.199299, 51.650405], [0.208398, 51.643909], [0.216123, 51.637411], [0.230713, 51.627714], [0.247365, 51.620682], [0.265903, 51.606504], [0.269852, 51.60032], [0.268649, 51.594242], [0.27174, 51.588803], [0.277748, 51.583043], [0.290279, 51.564693], [0.289765, 51.555517], [0.28221, 51.547189], [0.278262, 51.529034]]}}]};
+
+  function resetBaseVectors(){
+    // canonical base layer created by the unified master
+    window.mmBaseVectors = window.mmBaseVectors || new L.FeatureGroup();
+    if (!map.hasLayer(window.mmBaseVectors)) map.addLayer(window.mmBaseVectors);
+    try { window.mmBaseVectors.clearLayers(); } catch(_){
+      // fallback: remove each layer
+      const toRemove = [];
+      window.mmBaseVectors.eachLayer && window.mmBaseVectors.eachLayer(l=>toRemove.push(l));
+      toRemove.forEach(l=>{ try { window.mmBaseVectors.removeLayer(l); } catch(__){} });
+    }
+  }
+
+  function loadAll(){
+    resetBaseVectors();
+    // add all non-point features in navy 3px
+    L.geoJSON(ALL_GEOJSON, {
+      filter: f => f && f.geometry && f.geometry.type && f.geometry.type !== 'Point',
+      style: () => BRAND
+    }).eachLayer(l => window.mmBaseVectors.addLayer(l));
+
+    // persist to localStorage so refresh keeps them
+    try {
+      const gj = window.mmBaseVectors.toGeoJSON();
+      localStorage.setItem(LS_KEY, JSON.stringify(gj));
+    } catch(e){}
+  }
+
+  map.whenReady(loadAll);
+})();
+</script>
+
+<script>
+// --- Move Motorcycles: "Export for GitHub" button (GeoJSON + KML downloads) ---
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+  // We expect the unified base layer alias to exist:
+  var mmLayer = window.mmBaseVectors || window.mmLines;
+
+  function ensureDownloadsBox(){
+    var box = document.getElementById('mm-downloads');
+    if (!box){
+      var Downloads = L.Control.extend({
+        options:{position:'topleft'},
+        onAdd:function(){
+          var c=L.DomUtil.create('div','leaflet-control');
+          var d=L.DomUtil.create('div','',c);
+          d.id='mm-downloads';
+          d.style.font='12px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
+          return c;
+        }
+      });
+      map.addControl(new Downloads());
+      box = document.getElementById('mm-downloads');
+    }
+    return box;
+  }
+
+  function exportForGitHub(){
+    try{
+      var layer = window.mmBaseVectors || window.mmLines;
+      if(!layer || !layer.toGeoJSON){ alert('No lines to export yet.'); return; }
+      var fc = layer.toGeoJSON();
+
+      // GeoJSON blob
+      var gjBlob = new Blob([JSON.stringify(fc,null,2)], {type:'application/geo+json'});
+      var gjUrl = URL.createObjectURL(gjBlob);
+
+      // Minimal KML conversion
+      function toKML(fc){
+        function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+        var parts=['<?xml version="1.0" encoding="UTF-8"?>',
+          '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+          '<Style id="mm"><LineStyle><color>ff343004</color><width>3</width></LineStyle></Style>'];
+        (fc.features||[]).forEach(function(f){
+          if(!f.geometry) return;
+          var t=f.geometry.type, coords=[];
+          if (t==='LineString'){ coords=f.geometry.coordinates; }
+          else if (t==='MultiLineString'){ coords=f.geometry.coordinates.flat(); }
+          else if (t==='Polygon'){ coords=(f.geometry.coordinates[0]||[]); }
+          else { return; }
+          var s=coords.map(function(c){ return (c[0].toFixed(6)+','+c[1].toFixed(6)+',0'); }).join(' ');
+          parts.push('<Placemark><styleUrl>#mm</styleUrl><LineString><tessellate>1</tessellate><coordinates>'+esc(s)+'</coordinates></LineString></Placemark>');
+        });
+        parts.push('</Document></kml>');
+        return parts.join('');
+      }
+      var kml = toKML(fc);
+      var kmlBlob = new Blob([kml], {type:'application/vnd.google-earth.kml+xml'});
+      var kmlUrl = URL.createObjectURL(kmlBlob);
+
+      var ts = new Date().toISOString().replace(/[:.]/g,'-');
+      var box = ensureDownloadsBox();
+      box.innerHTML = '<strong>Export for GitHub:</strong>' +
+        '<a download="mm-lines-'+ts+'.geojson" href="'+gjUrl+'">Download GeoJSON</a>' +
+        '<a download="mm-lines-'+ts+'.kml" href="'+kmlUrl+'">Download KML</a>' +
+        '<div style="margin-top:6px;color:#111">Tip: commit <code>mm-lines-*.geojson</code> to your repo (e.g. <code>/data/</code>) and use it in your site.</div>';
+    }catch(e){
+      alert('Export failed: '+e.message);
+    }
+  }
+
+  // Add button control (left, below others)
+  var ExportGhCtl = L.Control.extend({
+    options:{position:'topleft'},
+    onAdd:function(){
+      var c=L.DomUtil.create('div','leaflet-bar mmctl');
+      var b=L.DomUtil.create('button','mm-btn',c);
+      b.type='button'; b.title='Export GeoJSON + KML for GitHub';
+      b.innerHTML='📦 Export for GitHub';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b,'click',L.DomEvent.stopPropagation)
+                .on(b,'click',L.DomEvent.preventDefault)
+                .on(b,'click',exportForGitHub);
+      return c;
+    }
+  });
+  map.addControl(new ExportGhCtl());
+})();
+</script>
+
+<script>
+// --- Move Motorcycles: Edit (vertex drag) + Move Line (drag whole line) ---
+(function(){
+  if (typeof L === 'undefined' || typeof map === 'undefined') return;
+  // Canonical layer
+  var mmLayer = window.mmBaseVectors || window.mmLines;
+  if (!mmLayer) { window.mmBaseVectors = new L.FeatureGroup(); map.addLayer(window.mmBaseVectors); mmLayer = window.mmBaseVectors; }
+
+  // ---------- EDIT (Leaflet.Draw edit mode for vertex dragging) ----------
+  var editHandler = null;
+  function toggleEdit(on){
+    if (on){
+      if (editHandler && editHandler.disable){ try{ editHandler.disable(); }catch(e){} }
+      editHandler = new L.EditToolbar.Edit(map, { featureGroup: mmLayer });
+      editHandler.enable();
+      map.getContainer().style.cursor = 'move';
+    } else {
+      if (editHandler && editHandler.disable){ try{ editHandler.disable(); }catch(e){} }
+      map.getContainer().style.cursor = '';
+      // persist changes
+      try { localStorage.setItem('mm_lines_geojson_v1', JSON.stringify(mmLayer.toGeoJSON())); } catch(_){}
+    }
+  }
+  if (L.Draw && L.Draw.Event){
+    map.on(L.Draw.Event.EDITED, function(){ try { localStorage.setItem('mm_lines_geojson_v1', JSON.stringify(mmLayer.toGeoJSON())); } catch(_){}});
+  }
+
+  // ---------- MOVE (drag whole line) ----------
+  var moveMode = false;
+  var hitGroup = new L.FeatureGroup().addTo(map);
+  var activeDrag = null; // { layer, startLatLng, origLatLngs }
+
+  function flattenLatLngs(lls){
+    var out=[]; (function rec(a){ if(!a)return; if(Array.isArray(a)){ for(var i=0;i<a.length;i++) rec(a[i]); }
+      else if (a && typeof a.lat==='number' && typeof a.lng==='number'){ out.push(a); } })(lls);
+    return out;
+  }
+  function cloneLatLngs(lls){
+    if (!Array.isArray(lls)) return lls;
+    return lls.map(function(x){ return Array.isArray(x) ? cloneLatLngs(x) : L.latLng(x.lat, x.lng); });
+  }
+  function addDelta(lls, dlat, dlng){
+    if (!Array.isArray(lls)) return lls;
+    return lls.map(function(x){
+      if (Array.isArray(x)) return addDelta(x, dlat, dlng);
+      return L.latLng(x.lat + dlat, x.lng + dlng);
+    });
+  }
+
+  function buildHits(){
+    try { hitGroup.clearLayers(); } catch(_){}
+    mmLayer.eachLayer(function(layer){
+      if (typeof layer.getLatLngs !== 'function') return;
+      var latlngs = layer.getLatLngs();
+      var flat = flattenLatLngs(latlngs);
+      if (!flat.length) return;
+      var hit = L.polyline(flat, { color:'#000', opacity:0, weight: 24, interactive:true, bubblingMouseEvents:true, pane:'overlayPane' });
+      hit._mmTarget = layer;
+      hit.on('mousedown', function(ev){
+        if (!moveMode) return;
+        L.DomEvent.stopPropagation(ev);
+        var target = hit._mmTarget;
+        activeDrag = {
+          layer: target,
+          startLatLng: ev.latlng,
+          origLatLngs: cloneLatLngs(target.getLatLngs())
+        };
+        map.dragging.disable();
+      });
+      hitGroup.addLayer(hit);
+    });
+  }
+
+  function endDrag(commit){
+    if (activeDrag && commit){
+      try { localStorage.setItem('mm_lines_geojson_v1', JSON.stringify(mmLayer.toGeoJSON())); } catch(_){}
+    }
+    activeDrag = null;
+    try { map.dragging.enable(); } catch(_){}
+  }
+
+  map.on('mousemove', function(ev){
+    if (!moveMode || !activeDrag) return;
+    var dlat = ev.latlng.lat - activeDrag.startLatLng.lat;
+    var dlng = ev.latlng.lng - activeDrag.startLatLng.lng;
+    var moved = addDelta(activeDrag.origLatLngs, dlat, dlng);
+    try { activeDrag.layer.setLatLngs(moved); activeDrag.layer.redraw && activeDrag.layer.redraw(); } catch(_){}
+  });
+  map.on('mouseup', function(){ if (moveMode) endDrag(true); });
+  map.on('mouseleave', function(){ if (moveMode) endDrag(true); });
+
+  // ---------- Controls ----------
+  function addBtn(label, title, onClick){
+    var Ctl = L.Control.extend({
+      options:{position:'topleft'},
+      onAdd:function(){
+        var c=L.DomUtil.create('div','leaflet-bar mmctl');
+        var b=L.DomUtil.create('button','mm-btn',c);
+        b.type='button'; b.innerHTML=label; b.title=title;
+        L.DomEvent.disableClickPropagation(b);
+        L.DomEvent.on(b,'click',L.DomEvent.stopPropagation).on(b,'click',L.DomEvent.preventDefault).on(b,'click',onClick);
+        return c;
+      }
+    });
+    map.addControl(new Ctl());
+  }
+
+  // Add "Edit Vertices" toggle
+  var editOn = false;
+  addBtn('✏️ Edit Vertices','Drag points on a line', function(){
+    editOn = !editOn; toggleEdit(editOn);
+  });
+
+  // Add "Move Line" toggle
+  addBtn('↔️ Move Line','Drag a whole line', function(){
+    moveMode = !moveMode;
+    if (moveMode){
+      buildHits();
+      map.getContainer().style.cursor = 'grab';
+    } else {
+      hitGroup.clearLayers();
+      map.getContainer().style.cursor = '';
+    }
+  });
+
+  // Keep hit overlays in sync
+  mmLayer.on('layeradd', function(){ if (moveMode) buildHits(); });
+  mmLayer.on('layerremove', function(){ if (moveMode) buildHits(); });
+
+})();
+</script>
+</body>
+</html>
